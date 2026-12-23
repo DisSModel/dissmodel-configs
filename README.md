@@ -21,8 +21,7 @@ record.
 
 ## TOML structure
 
-Use `brmangue_raster.toml` as the canonical reference. Every entry must
-follow this structure:
+Every entry follows this structure (see `models/lucc_continuous.toml`):
 
 ```toml
 [model]
@@ -31,43 +30,42 @@ executor_module = "<python.module.path>"   # module that exports the executor
 name            = "<executor_name>"        # must match ModelExecutor.name exactly
 class           = "<executor_name>"        # same value as name (platform convention)
 description     = "..."
-package         = "git+https://github.com/DisSModel/<repo>@<ref>"
-dissmodel       = ">=0.6.0,<0.7.0"        # compatible dissmodel range
+package         = "<dist>==<version>"      # or git+https://...@<40-hex commit>
+dissmodel       = ">=0.6.0,<0.8.0"         # dissmodel versions the model was written for
 
 # ── Model-level config (record.resolved_spec["model"]) ───────────────
-# Fields read by the executor from spec go here directly under [model].
-# Examples: land_use_types, cell_area, complementar_lu, annual_demand, …
+# land_use_types, cell_area, transition_matrix, [[model.potential_data]], …
 
 [model.parameters]
-# Runtime parameters (record.parameters).
-# Fields read via params.get("key") go here.
-# Examples: n_steps, resolution, demand_csv, end_time, …
-
-# ── Executor-specific sub-tables ─────────────────────────────────────
-# [[model.potential]], [[model.allocation]], [model.transition_matrix], …
+# Runtime parameters (record.parameters): n_steps, resolution, …
 ```
 
-Fields under `[model]` (excluding `parameters`) are exposed as
-`record.resolved_spec["model"]`, and `[model.parameters]` is exposed
-as `record.parameters`. Executors access these two paths independently,
-so placing a field in the wrong section silently falls back to its
-default.
+The platform merges every key of `[model]` that is not registry metadata,
+then `[model.parameters]`, then the job's own parameters, into
+`record.parameters` (in that order of precedence).
+
+### `package` must name one version
+
+`package` must be either an exact PyPI release (`disslucc==0.6.0`) or a
+git URL pinned to a full 40-character commit
+(`git+https://github.com/<org>/<repo>@<commit>`). A branch (`@main`), a
+tag-less URL or a version range is refused by `scripts/check_registry.py`
+and by CI: the experiment record has to say which code ran, and a branch
+can move or disappear (`paused/brmangue_raster.toml` points to a branch
+that was deleted, and its install fails).
 
 ---
 
 ## File naming convention
 
 ```
-<model>_<substrate>.toml
+<model_name>.toml
 ```
 
-| Segment | Convention |
-|---|---|
-| `model` | Short identifier for the scientific model or package (e.g. `brmangue`, `lucc_continuous`, `lucc_discrete`) |
-| `substrate` | Computational substrate: `raster` or `vector` |
-
-Examples: `brmangue_raster.toml`, `lucc_continuous_raster.toml`,
-`lucc_continuous_vector.toml`, `lucc_discrete_vector.toml`.
+The file name (without `.toml`) is the `model_name` that clients send to
+`POST /submit_job`, and it is the executor's `name`. The executors of
+DisSLUCC 0.6.0 read vector and raster inputs alike, so the old
+`_raster` / `_vector` suffix is no longer used for them.
 
 ---
 
@@ -96,24 +94,13 @@ code, never from documentation.
 
 ---
 
-## Version compatibility — why `dissmodel>=0.6.0,<0.7.0`
+## Version compatibility
 
-`dissmodel` v0.6.0 introduced a **breaking change**: `end_time` in
-`Environment` became **inclusive** (TerraME-style). Executors compiled
-against `<0.6.0` compute one extra step when run on `>=0.6.0`, and vice
-versa.
-
-Every TOML in this registry must declare:
-
-```toml
-dissmodel = ">=0.6.0,<0.7.0"
-```
-
-The lower bound guarantees inclusive `end_time` semantics. The upper
-bound protects against future breaking changes in the `0.7.x` series.
-
-Both `disslucc-continuous` and `disslucc-discrete` already declare
-`dissmodel>=0.6.0,<0.7.0` in their own `pyproject.toml`.
+`dissmodel` 0.6.0 made `end_time` inclusive (TerraME-style), so every
+entry declares a lower bound of 0.6.0. The platform runs `dissmodel`
+0.7.0, which keeps that behaviour; entries declare `<0.8.0` as the upper
+bound. A job whose spec does not accept the installed `dissmodel` still
+runs, with a warning in its record.
 
 ---
 
@@ -126,27 +113,40 @@ Both `disslucc-continuous` and `disslucc-discrete` already declare
    following the structure above.
 3. Confirm the `name` value from the source code (`executor/__init__.py`
    or the class attribute directly).
-4. Declare `dissmodel = ">=0.6.0,<0.7.0"` (or the appropriate range
-   once a new breaking change is released).
-5. Open a PR. Merge = available on the platform.
+4. Pin `package` to one version (see above) and declare the `dissmodel`
+   range the executor was written for.
+5. Run `python3 scripts/check_registry.py` (CI runs it too).
+6. Open a PR. Merge = available on the platform.
 
 ---
 
 ## Current registry state
 
-| File | Executor `name` | Substrate | Source package | Status |
-|---|---|---|---|---|
-| `brmangue_raster.toml` | `brmangue_raster` | Raster | `brmangue-dissmodel` | Registered |
-| `lucc_continuous_raster.toml` | `lucc_raster` | Raster | `disslucc-continuous` v0.2.0 | Registered |
-| `lucc_continuous_vector.toml` | `lucc_vector` | Vector | `disslucc-continuous` v0.2.0 | Registered |
-| `lucc_discrete_vector.toml` | `clue_s_vector` | Vector | `disslucc-discrete` v0.1.0 | Registered |
+| File (`model_name`) | Executor `name` | Input | Source package |
+|---|---|---|---|
+| `lucc_continuous.toml` | `lucc_continuous` | Vector or GeoTIFF | `disslucc==0.6.0` (LuccME Lab 1, csAC) |
+| `lucc_discrete.toml` | `lucc_discrete` | Vector or GeoTIFF | `disslucc==0.6.0` (cs_moju) |
+| `lucc_continuous_saturation.toml` | `lucc_continuous_saturation` | GeoTIFF with named bands | `disslucc==0.6.0` (LuccME lab03) |
+
+The three LUCC specs are copies of `examples/dissmodel-configs/` in
+DisSLUCC v0.6.0 with `package` pinned. They replace the entries for
+`disslucc-continuous` and `disslucc-discrete` (`lucc_raster`,
+`lucc_vector`, `clue_s_vector`), packages that DisSLUCC superseded.
+
+### Paused
+
+`paused/brmangue_raster.toml` is kept as it was but out of `models/`, so
+the platform does not list it: its `package` points to a branch of
+brmangue-dissmodel that no longer exists, and the BR-MANGUE work is
+paused while the BR-MANGUE Studio is developed. To bring it back, pin
+`package` to a commit, check the parameter names against the package
+and move the file back to `models/`.
 
 ### Executors intentionally not registered
 
 | Executor `name` | Package | Reason |
 |---|---|---|
-| `lucc_benchmark` | `disslucc-continuous` | Internal benchmark/validation only; hardcoded Lab1 constants |
-| `lucc_validation` | `disslucc-discrete` | Internal validation only; hardcoded Lab6 (cs_moju) constants |
+| `lucc_benchmark`, `lucc_validation` | `disslucc-continuous`, `disslucc-discrete` (superseded) | Internal validation only; hardcoded Lab1 and Lab6 constants |
 
 These are used for CI validation and TerraME reference comparison. They
 are not general-purpose simulation executors and should not be exposed
