@@ -1,0 +1,258 @@
+# Input layers of the workflow: the 17 files that feed the verification model's input raster.
+#
+# Only what the derivations use is declared (derivations.template.toml). Layers of the earlier
+# catalogue that no derivation reads (airports, waterways, industries, states and municipalities,
+# the agricultural-aptitude map, ...) were removed.
+#
+# Where the files come from:
+#   - LuccME-BR land cover, 2000 (seven classes): Zenodo record 5123560 (Bezerra et al. 2021,
+#     DOI 10.5281/zenodo.5123560, CC-BY-4.0), the original file, version v1.0.0 (a later version, v2,
+#     10.5281/zenodo.10611737, exists and is not used);
+#   - state roads (SNV), railways and municipal seats: ANA metadata catalogue (DNIT and IBGE data), original address;
+#   - conservation units (CNUC 2024-02, protection-integral group created up to 2016): MMA open data portal, CC BY;
+#   - indigenous lands (FUNAI, `Regularizada`): WFS of FUNAI (live, monthly); unmodified copy in the Zenodo deposit 10.5281/zenodo.25246455;
+#   - rural settlements: INCRA, Acervo Fundiário (layer "Assentamento Brasil"); CC BY according to the open data portal record (15 Dec 2026); INCRA was asked in October 2026 and has not replied;
+#   - IBGE: original address, not copied (see docs/DATA.md);
+#   - TerraME GPM data (road network and ports): github.com/TerraME/gpm at commit
+#     3aa0e91498f37d1b55adbe54d5d0fda3137f251f (last commit, 6 Dec 2019). The files are the same as before
+#     (same SHA-256); only the address changed, from the pinned copy in terrame-docker to the origin.
+#
+#     disscube fetch pipeline/grid/sources.toml
+#     disscube run pipeline/grid/sources.toml --workspace data/cube_<grid>
+#
+schema = 1
+name = "Brazil: input layers of the verification model"
+
+# ── Land cover, 2000: seven classes from one netCDF (LuccME-BR database, about 100 km2 pixels)
+[[source]]
+id = "lc_forest_vegetation"
+type = "file"
+path = "netcdfs/LUCCMEBR_land_cover_type_100km2_2000.nc"
+variable = "veg"
+url = "https://zenodo.org/records/5123560/files/LUCCMEBR_land_cover_type_100km2_2000.nc?download=1"
+sha256 = "dc679ea733e9ee14378b7fc872a9199b219e998418c2ea8bb1d1d73676df332a"
+
+[[source]]
+id = "lc_country_vegetation"
+type = "file"
+path = "netcdfs/LUCCMEBR_land_cover_type_100km2_2000.nc"
+variable = "gveg"
+url = "https://zenodo.org/records/5123560/files/LUCCMEBR_land_cover_type_100km2_2000.nc?download=1"
+sha256 = "dc679ea733e9ee14378b7fc872a9199b219e998418c2ea8bb1d1d73676df332a"
+
+[[source]]
+id = "lc_pasture_management"
+type = "file"
+path = "netcdfs/LUCCMEBR_land_cover_type_100km2_2000.nc"
+variable = "pastp"
+url = "https://zenodo.org/records/5123560/files/LUCCMEBR_land_cover_type_100km2_2000.nc?download=1"
+sha256 = "dc679ea733e9ee14378b7fc872a9199b219e998418c2ea8bb1d1d73676df332a"
+
+[[source]]
+id = "lc_agricultural"
+type = "file"
+path = "netcdfs/LUCCMEBR_land_cover_type_100km2_2000.nc"
+variable = "agric"
+url = "https://zenodo.org/records/5123560/files/LUCCMEBR_land_cover_type_100km2_2000.nc?download=1"
+sha256 = "dc679ea733e9ee14378b7fc872a9199b219e998418c2ea8bb1d1d73676df332a"
+
+[[source]]
+id = "lc_mosaic_of_occupations"
+type = "file"
+path = "netcdfs/LUCCMEBR_land_cover_type_100km2_2000.nc"
+variable = "mosc"
+url = "https://zenodo.org/records/5123560/files/LUCCMEBR_land_cover_type_100km2_2000.nc?download=1"
+sha256 = "dc679ea733e9ee14378b7fc872a9199b219e998418c2ea8bb1d1d73676df332a"
+
+[[source]]
+id = "lc_forestry"
+type = "file"
+path = "netcdfs/LUCCMEBR_land_cover_type_100km2_2000.nc"
+variable = "fores"
+url = "https://zenodo.org/records/5123560/files/LUCCMEBR_land_cover_type_100km2_2000.nc?download=1"
+sha256 = "dc679ea733e9ee14378b7fc872a9199b219e998418c2ea8bb1d1d73676df332a"
+
+[[source]]
+id = "lc_others"
+type = "file"
+path = "netcdfs/LUCCMEBR_land_cover_type_100km2_2000.nc"
+variable = "others"
+url = "https://zenodo.org/records/5123560/files/LUCCMEBR_land_cover_type_100km2_2000.nc?download=1"
+sha256 = "dc679ea733e9ee14378b7fc872a9199b219e998418c2ea8bb1d1d73676df332a"
+
+# ── Protected areas and settlements
+[[source]]
+id = "cnuc_pi"
+type = "file"
+path = "zip://mma/shp_cnuc_2024_02.zip!cnuc_2024_02.shp"
+read = { columns = ["grupo", "cria_ano"], where = "grupo NOT LIKE 'Uso%' AND (cria_ano LIKE '%-19__' OR cria_ano LIKE '%-200_' OR cria_ano LIKE '%-2010' OR cria_ano LIKE '%-2011' OR cria_ano LIKE '%-2012' OR cria_ano LIKE '%-2013' OR cria_ano LIKE '%-2014' OR cria_ano LIKE '%-2015' OR cria_ano LIKE '%-2016')" }
+# origin (MMA, CC BY): https://dados.mma.gov.br/dataset/44b6dc8a-dc82-4a84-8d95-1b0da7c85dac/resource/9ec98f66-44ad-4397-8583-a1d9cc3a9835/download/shp_cnuc_2024_02.zip
+url = "https://zenodo.org/records/25246455/files/shp_cnuc_2024_02.zip?download=1"
+sha256 = "f9ebd906f7a2c1fa29ecc7203386631fcaa0f4c05be75335c5d6011f0a6ad534"
+
+# FUNAI publishes the layer through a live WFS (monthly updates, and a server certificate chain that Python does not
+# verify), so the file is served from an unmodified copy (accessed 2026-10), archived on Zenodo (10.5281/zenodo.25246455), with a pinned SHA-256.
+# origin: https://geoserver.funai.gov.br/geoserver/Funai/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=Funai%3Atis_poligonais&maxFeatures=10000&outputFormat=SHAPE-ZIP
+[[source]]
+id = "funai_ti"
+type = "file"
+path = "zip://funai/tis_poligonais.zip"
+read = { where = "fase_ti = 'Regularizada'" }
+url = "https://zenodo.org/records/25246455/files/tis_poligonais.zip?download=1"
+sha256 = "fc7ffed5b82cb1eb2e240575f24d7a407402901f5a1ecfd73c78ae876c759db5"
+
+[[source]]
+id = "protected_areas"
+type = "union"
+of = ["cnuc_pi", "funai_ti"]
+
+[[source]]
+id = "settlements"
+type = "file"
+path = "zip://incra/Assentamento_Brasil.zip"
+read = { where = "nome_proje NOT LIKE 'RESEX %' AND nome_proje NOT LIKE 'RDS %' AND nome_proje NOT LIKE 'FLONA %' AND nome_proje NOT LIKE 'FLOE %' AND nome_proje NOT LIKE 'PAE %' AND nome_proje NOT LIKE 'PDS %' AND nome_proje NOT LIKE 'PAF %'" }
+# origin (INCRA): https://certificacao.incra.gov.br/csv_shp/zip/Assentamento%20Brasil.zip (file not versioned; unmodified copy archived on Zenodo)
+url = "https://zenodo.org/records/25246455/files/Assentamento_Brasil.zip?download=1"
+sha256 = "4b9eebb30396e0a24c3d486825309e5533d99d02c18c221b684803f0a1475efe"
+
+# ── Urban centres
+[[source]]
+id = "cities"
+type = "file"
+path = "zip://ana/GEOFT_CIDADE_2016.zip"
+url = "https://metadados.snirh.gov.br/geonetwork/srv/api/records/8db5549f-2b94-40f0-b968-6f940bad68fa/attachments/GEOFT_CIDADE_2016.zip"
+sha256 = "0311f4267c4ea871b3e928bf8821ba03380a58595ff3e4cc5e77cf315f16c16a"
+
+# ── Railways
+[[source]]
+id = "railways"
+type = "file"
+path = "zip://ana/GEOFT_TRECHO_FERROVIARIO.zip!GEOFT_TRECHO_FERROVIARIO/GEOFT_TRECHO_FERROVIARIO.shp"
+url = "https://metadados.snirh.gov.br/geonetwork/srv/api/records/e8ac7d75-da7d-45f1-8ce8-e51f60296826/attachments/GEOFT_TRECHO_FERROVIARIO.zip"
+sha256 = "c4612604dbb219a47f37226c4462d878d6835c7ee315e35ca7562b4a30d8de7d"
+
+# ── Roads (state, from the SNV; federal, from IBGE BC250 2015) and their unions
+[[source]]
+id = "state_paved"
+type = "file"
+path = "zip://ana/GEOFT_TRECHO_RODOVIARIO_ESTADUAL.zip"
+read = { encoding = "utf-8", where = "SNV_ROD_SU IN ('Pavimentada', 'Duplicada', 'Em Obra de Duplicação', 'Travessa')" }
+url = "https://metadados.snirh.gov.br/geonetwork/srv/api/records/ff37f924-e88d-4ee4-82e7-14a3e5efe0fd/attachments/GEOFT_TRECHO_RODOVIARIO_ESTADUAL.zip"
+sha256 = "5d17739b5676f3d072d82ef1d5f593971474d93bb31cf4ec21f66d5c9246dacc"
+
+[[source]]
+id = "state_unpaved"
+type = "file"
+path = "zip://ana/GEOFT_TRECHO_RODOVIARIO_ESTADUAL.zip"
+read = { encoding = "utf-8", where = "SNV_ROD_SU IN ('Implantada', 'Leito Natural', 'Em Obra de Pavimentação')" }
+url = "https://metadados.snirh.gov.br/geonetwork/srv/api/records/ff37f924-e88d-4ee4-82e7-14a3e5efe0fd/attachments/GEOFT_TRECHO_RODOVIARIO_ESTADUAL.zip"
+sha256 = "5d17739b5676f3d072d82ef1d5f593971474d93bb31cf4ec21f66d5c9246dacc"
+
+[[source]]
+id = "federal_paved"
+type = "file"
+path = "zip://ibge/Transporte_v2015.zip!TRA_Trecho_Rodoviario_L.shp"
+read = { on_invalid = "ignore", where = "(JURISDICAO = 'Federal' OR ADMINISTRA = 'Federal') AND REVESTIMEN IN ('Pavimentado', 'Calçado')" }
+url = "https://geoftp.ibge.gov.br/cartas_e_mapas/bases_cartograficas_continuas/bc250/versao2015/Shapefile/Transporte_v2015.zip"
+sha256 = "45b33a7d1a4a170b683933397ea8a587b50a3b788c5e84e11bc8f5bd955f6438"
+
+[[source]]
+id = "federal_unpaved"
+type = "file"
+path = "zip://ibge/Transporte_v2015.zip!TRA_Trecho_Rodoviario_L.shp"
+read = { on_invalid = "ignore", where = "(JURISDICAO = 'Federal' OR ADMINISTRA = 'Federal') AND REVESTIMEN IN ('Leito natural', 'Revestimento primário(solto)')" }
+url = "https://geoftp.ibge.gov.br/cartas_e_mapas/bases_cartograficas_continuas/bc250/versao2015/Shapefile/Transporte_v2015.zip"
+sha256 = "45b33a7d1a4a170b683933397ea8a587b50a3b788c5e84e11bc8f5bd955f6438"
+
+[[source]]
+id = "paved_roads"
+type = "union"
+of = ["state_paved", "federal_paved"]
+
+[[source]]
+id = "unpaved_roads"
+type = "union"
+of = ["state_unpaved", "federal_unpaved"]
+
+# ── Connectivity to ports (e_connport): TerraME GPM road network (cost per segment in `custo_ajus`) and 14 ports.
+# One topologically consistent network; joining the SNV and BC250 layers gave a graph in pieces and
+# no path to a port for 61% of the cells.
+[[source]]
+id = "roads"
+type = "file"
+path = "gpm/br_roads_5880.shp"
+crs = "EPSG:5880"
+url = "https://raw.githubusercontent.com/TerraME/gpm/3aa0e91498f37d1b55adbe54d5d0fda3137f251f/data/br_roads_5880.shp"
+sha256 = "3eb5bd04e2ee2f979f53baeffc692b52b37dd22f29b34a433c3a1d529fa2168c"
+
+[[source]]
+id = "roads_shx"
+type = "file"
+format = "vector"
+path = "gpm/br_roads_5880.shx"
+crs = "EPSG:5880"
+url = "https://raw.githubusercontent.com/TerraME/gpm/3aa0e91498f37d1b55adbe54d5d0fda3137f251f/data/br_roads_5880.shx"
+sha256 = "d5262c90cb08887f8cedc3a452e58e270ec666355e04b883f49a4ed9c4ab5cdc"
+
+[[source]]
+id = "roads_dbf"
+type = "file"
+format = "vector"
+path = "gpm/br_roads_5880.dbf"
+crs = "EPSG:5880"
+url = "https://raw.githubusercontent.com/TerraME/gpm/3aa0e91498f37d1b55adbe54d5d0fda3137f251f/data/br_roads_5880.dbf"
+sha256 = "88c6ab692f8f2d383e4ba46732fb57bebd2006f93dc6fd6fa8fa9ddbda314e7f"
+
+[[source]]
+id = "roads_prj"
+type = "file"
+format = "vector"
+path = "gpm/br_roads_5880.prj"
+crs = "EPSG:5880"
+url = "https://raw.githubusercontent.com/TerraME/gpm/3aa0e91498f37d1b55adbe54d5d0fda3137f251f/data/br_roads_5880.prj"
+sha256 = "55d89034603a7c6f432d2d505f132e9ee55bd84ed239d42a34ca4707bb2b13a6"
+
+[[source]]
+id = "ports"
+type = "file"
+path = "gpm/br_ports_5880.shp"
+crs = "EPSG:5880"
+url = "https://raw.githubusercontent.com/TerraME/gpm/3aa0e91498f37d1b55adbe54d5d0fda3137f251f/data/br_ports_5880.shp"
+sha256 = "82355d997ce18ee546ba67037190345ed3c725133d958044ce9064f621a44af0"
+
+[[source]]
+id = "ports_shx"
+type = "file"
+format = "vector"
+path = "gpm/br_ports_5880.shx"
+crs = "EPSG:5880"
+url = "https://raw.githubusercontent.com/TerraME/gpm/3aa0e91498f37d1b55adbe54d5d0fda3137f251f/data/br_ports_5880.shx"
+sha256 = "a99f3a89a84d5872bcb98f902485d4a6844428307738f948c0c0cbca044b2cc7"
+
+[[source]]
+id = "ports_dbf"
+type = "file"
+format = "vector"
+path = "gpm/br_ports_5880.dbf"
+crs = "EPSG:5880"
+url = "https://raw.githubusercontent.com/TerraME/gpm/3aa0e91498f37d1b55adbe54d5d0fda3137f251f/data/br_ports_5880.dbf"
+sha256 = "bdfede1b5098a4599e7679a03b4ca5e33c8173bdf4bdf70efbab4a122acc49ad"
+
+[[source]]
+id = "ports_prj"
+type = "file"
+format = "vector"
+path = "gpm/br_ports_5880.prj"
+crs = "EPSG:5880"
+url = "https://raw.githubusercontent.com/TerraME/gpm/3aa0e91498f37d1b55adbe54d5d0fda3137f251f/data/br_ports_5880.prj"
+sha256 = "55d89034603a7c6f432d2d505f132e9ee55bd84ed239d42a34ca4707bb2b13a6"
+
+# ── Country boundary (IBGE 2025), the mask
+[[source]]
+id = "brazil_boundary"
+type = "file"
+format = "vector"
+path = "zip://ibge/BR_Pais_2025.zip"
+crs = "EPSG:4674"
+url = "https://geoftp.ibge.gov.br/organizacao_do_territorio/malhas_territoriais/malhas_municipais/municipio_2025/Brasil/BR_Pais_2025.zip"
+sha256 = "2dba5243c9aac0c6707b8e2e15691de61e5de0e065472f17420c5594f1d896c6"

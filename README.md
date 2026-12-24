@@ -1,11 +1,52 @@
 # dissmodel-configs
 
-External registry of executor configurations for the
-[DisSModel](https://github.com/DisSModel) ecosystem, consumed by
-**dissmodel-platform**.
+Registry of what a [dissmodel-platform](https://github.com/DisSModel/dissmodel-platform)
+server may run: model specs, official cubes, registered steps and
+pipelines. A file merged here is available on the servers that follow
+this repository; nothing enters a server except through a pull request.
 
-A TOML file merged here means the executor is available on the platform.
-New executors enter the platform only through a PR to this repository.
+| Folder | What it holds |
+|---|---|
+| `models/` | model specs, one TOML per executor |
+| `cubes/<name>/` | official cubes: DisSCube recipes the server builds by itself |
+| `steps/<name>/` | registered steps: scripts, pinned by SHA-256, that prepare files between cube and model |
+| `pipelines/<name>/` | registered pipelines: cube, steps and model in one file |
+| `allowed_domains.toml` | hosts that cube sources and step files may be downloaded from |
+
+## One fork per institution
+
+There is no single DisSModel server: each institution runs its own, and
+each server follows its own registry. **This repository is the model to
+start from**: the layout, the checker (`scripts/check_registry.py`), its CI
+and a few examples. An institution forks it and points its server to the
+fork in the platform's `.env`:
+
+```bash
+CONFIGS_REPO=https://github.com/<your organization>/dissmodel-configs.git
+CONFIGS_BRANCH=main
+```
+
+A fork keeps receiving the changes of the layout and of the checker from
+here, and a recipe or step that serves other institutions can come back
+by pull request. A cube's id is the SHA-256 of its recipe, so the same
+recipe gives the same cube on every server.
+
+## Asking for something
+
+Open a pull request to your institution's fork:
+
+1. **Checks (CI).** `python3 scripts/check_registry.py --validate --fetch-steps`:
+   structure and names; packages pinned to one version; `disscube validate`
+   on every recipe (downloads nothing); a SHA-256 for every downloaded source
+   and step file; every host in `allowed_domains.toml`; step files that
+   match their SHA-256; pipelines whose connections point to earlier outputs.
+2. **Review.** Whoever runs the server looks at size, sources and use, and merges.
+3. **Effect.** The server's `configs-sync` pulls the merge. Models, steps and
+   pipelines apply to the next request; the cube worker builds new official
+   cubes by itself.
+
+The merge is the authorization, and the pull request stays as the record
+of who asked for what and why.
 
 ---
 
@@ -141,6 +182,76 @@ brmangue-dissmodel that no longer exists, and the BR-MANGUE work is
 paused while the BR-MANGUE Studio is developed. To bring it back, pin
 `package` to a commit, check the parameter names against the package
 and move the file back to `models/`.
+
+## Official cubes
+
+```
+cubes/<name>/
+    cube.toml       [cube]: name (= folder), title, description, variables,
+                    values_sha256, disscube, license, [cube.origin]
+    pipeline.toml   the DisSCube pipeline file
+    sources.toml    the file that only catalogs sources (optional)
+```
+
+`values_sha256` is the content the recipe must give (grid, band names and
+pixel values, as the platform computes it). Build the cube once, read the
+value from `GET /cubes/<id>` or the cube's `manifest.json`, and put it here:
+a build with other content is then refused. Every `type = "file"` source
+must have `url` and `sha256`: an official cube never depends on a file of
+one server. Keep the two DisSCube files byte-for-byte as their origin has
+them (`.gitattributes` marks them `-text`): any change makes a new cube.
+
+| Cube | Origin | values_sha256 |
+|---|---|---|
+| `br_10km` | LambdaGeo/open-lucc-workflow v1.2.0 (`render_pipeline.py --name br_10km`, `pipeline/grid/sources.toml`) | `e7025a9a…` |
+
+## Registered steps
+
+```toml
+[step]
+name     = "<folder name>"
+title    = "..."
+entry    = "scripts/x.py"                 # run as: python -E -s <entry> <args>
+args     = ["{in:raw}", "{out:result}"]   # {in:<name>} and {out:<name>} become paths
+requires = ["numpy", "rasterio"]          # must import in the worker image
+timeout_minutes = 30
+
+[step.inputs]
+raw = "what the file must be"
+
+[step.outputs]
+result = "result.tif"                     # file name the step writes
+
+[[step.file]]                             # every file the step needs, at its path
+path   = "scripts/x.py"
+url    = "https://raw.githubusercontent.com/<org>/<repo>/<40-hex commit>/scripts/x.py"
+sha256 = "<64 hex>"                       # or no url: the file is in this folder
+
+[step.origin]
+repository = "..."
+tag        = "..."
+commit     = "..."
+```
+
+Point `url` at a commit, never at a branch. A step runs with the packages
+of the platform's worker image.
+
+| Step | Origin |
+|---|---|
+| `olucc_complete_input` | `scripts/complete_input.py` and `_common.py` of open-lucc-workflow v1.2.0 |
+| `olucc_make_demand` | `scripts/make_demand.py`, `_common.py` and `model/scenario.toml` of v1.2.0 |
+
+## Pipelines
+
+`pipelines/<name>/pipeline.toml` chains `[input] cube`, `[[step]]` (each
+with `id`, `use` and `[step.inputs]` pointing to `cube` or `<step id>.<output>`),
+`[model]` (`name` of `models/` or `spec`, a file beside the pipeline, and
+`input`, `[model.parameters]`, `[model.files]`) and optional `[expected]`
+SHA-256 checks. See the platform's docs, *Official cubes, steps and pipelines*.
+
+| Pipeline | What it runs | Expected |
+|---|---|---|
+| `open_lucc_br_10km` | cube `br_10km` → `olucc_complete_input` → `olucc_make_demand` → the verification model (`model.toml`: the workflow's spec with `disslucc==0.6.0`) | input `6cf3e522…`, demand `cc1ecdcc…`, output `f060cc08…` |
 
 ### Executors intentionally not registered
 

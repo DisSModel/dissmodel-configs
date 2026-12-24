@@ -1,0 +1,12 @@
+# Hosts the files of official cubes and registered steps may be downloaded
+# from. Each institution's fork keeps its own list; a pull request that adds
+# a host is reviewed like any other. Subdomains are not included: list each host.
+#
+#     python3 scripts/check_registry.py   refuses any url on another host
+
+hosts = [
+  "zenodo.org",                    # deposits with DOI
+  "raw.githubusercontent.com",     # files of a repository at a pinned commit
+  "geoftp.ibge.gov.br",            # IBGE
+  "metadados.snirh.gov.br",        # ANA metadata catalogue (DNIT, IBGE)
+]
