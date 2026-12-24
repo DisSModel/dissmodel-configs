@@ -1,0 +1,38 @@
+# Official cube: the 10.56 km cell space of Brazil used by the Open LUCC workflow.
+#
+# pipeline.toml and sources.toml are byte-for-byte copies of what
+# LambdaGeo/open-lucc-workflow v1.2.0 uses (see [cube.origin]); do not
+# edit them here. The platform's cube id is the SHA-256 of these two
+# files, so any change makes a new cube.
+
+[cube]
+name        = "br_10km"
+title       = "Brazil, 10.56 km BDC grid: land cover in 2000 and its factors"
+description = """
+Cell space of Brazil on the Brazil Data Cube BDC_SM grid at 10,560 m
+(10 x 10 cells per tile, SIRGAS 2000 Albers Equal-Area): seven land
+cover fractions in 2000 from the LuccME-BR database, protected areas,
+settlements, distances to railways, cities, roads and ports, and the
+cell mask. Built by DisSCube from 17 downloaded files, each with its
+SHA-256 in sources.toml.
+"""
+variables = [
+  "forest_vegetation", "country_vegetation", "pasture_management", "agricultural",
+  "mosaic_of_occupations", "forestry", "others", "c_ucspas", "c_nusett",
+  "e_railway", "e_cities", "e_proads", "e_uroads", "e_connport", "mask",
+]
+# Content checksum (grid, band names and pixel values) of the built cube,
+# as the platform computes it (values_sha256). A build whose content
+# differs is refused by the platform.
+values_sha256 = "e7025a9a7f585280a80a2c57b54f85382f449b2edd76e6d362c9bcde970a4356"
+# DisSCube version the values_sha256 was checked with.
+disscube = "0.6.1"
+# The sources keep their own licenses; see the header of sources.toml.
+license = "various (see sources.toml)"
+
+[cube.origin]
+repository = "https://github.com/LambdaGeo/open-lucc-workflow"
+tag        = "v1.2.0"
+commit     = "28c757ba12ddf59c7d139c9e54b03263636301cf"
+pipeline   = "python scripts/render_pipeline.py --name br_10km"
+sources    = "pipeline/grid/sources.toml"

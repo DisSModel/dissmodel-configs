@@ -1,0 +1,46 @@
+# Registered pipeline: the Open LUCC verification model at 10.56 km, from
+# the official cube to the map, as LambdaGeo/open-lucc-workflow v1.2.0 runs
+# it locally (make reproduce-10k). The [expected] checksums are the ones the
+# workflow reports (reported/latest-packages-amd64/metrics_br_10km.json).
+
+[pipeline]
+name  = "open_lucc_br_10km"
+title = "Open LUCC verification model, Brazil at 10.56 km"
+description = """
+Official cube br_10km, then the workflow's own preparation steps
+(complete_input.py and make_demand.py at tag v1.2.0), then the
+continuous allocation model with saturation of DisSLUCC with the
+declared parameters of the workflow. Not a land-use projection.
+"""
+
+[input]
+cube = "br_10km"        # its values_sha256 comes from cubes/br_10km/cube.toml
+
+[[step]]
+id  = "complete"
+use = "olucc_complete_input"
+[step.inputs]
+raw = "cube"
+
+[[step]]
+id  = "demand"
+use = "olucc_make_demand"
+[step.inputs]
+input = "complete.input"
+
+[model]
+spec  = "model.toml"
+input = "complete.input"
+
+[model.parameters]
+cell_area      = 111.5136     # km2: 10.56 km x 10.56 km
+n_steps        = 15           # model/scenario.toml
+max_difference = 1000.0       # model/scenario.toml, max_difference_km2
+
+[model.files]
+demand_csv = "demand.demand"
+
+[expected]
+"complete.input" = "6cf3e5224c1849f31f069a535e659417817e73e9390dd8b7aca36bc424aa0ab0"
+"demand.demand"  = "cc1ecdcc2c98231697d801ffcf46de9e7964e8600bca3a27424f1bc11e630cf5"
+model            = "f060cc08686e5cb7c2f265205d8e2f629aee8f9f6a9b8a06073ead3e3a926224"

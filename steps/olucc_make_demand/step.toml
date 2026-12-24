@@ -1,0 +1,43 @@
+# Registered step: make_demand.py of the Open LUCC workflow, at tag v1.2.0,
+# with the declared scenario of that tag (model/scenario.toml).
+
+[step]
+name  = "olucc_make_demand"
+title = "Open LUCC: yearly demand of the verification scenario"
+description = """
+Yearly demand in km2 per land use for 15 years, from the areas of the
+completed input raster and the declared scenario of the workflow (forest
+loses 0.20% of its initial area a year, shared among four classes). The
+scenario file is part of the step, so a change of scenario is a change of
+this registry entry.
+"""
+entry = "scripts/make_demand.py"
+args  = ["--input", "{in:input}", "--out", "{out:demand}"]
+requires = ["numpy", "rasterio"]
+timeout_minutes = 10
+
+[step.inputs]
+input = "the completed input raster (output input of olucc_complete_input)"
+
+[step.outputs]
+demand = "demand.csv"
+
+[[step.file]]
+path   = "scripts/make_demand.py"
+url    = "https://raw.githubusercontent.com/LambdaGeo/open-lucc-workflow/28c757ba12ddf59c7d139c9e54b03263636301cf/scripts/make_demand.py"
+sha256 = "67a5c35790b64184d1cb835e0d3c0c2bcadd36af962c12752de949c7c3e99402"
+
+[[step.file]]
+path   = "scripts/_common.py"
+url    = "https://raw.githubusercontent.com/LambdaGeo/open-lucc-workflow/28c757ba12ddf59c7d139c9e54b03263636301cf/scripts/_common.py"
+sha256 = "786d1c7f78c8bf9196cf88bee07b4f71ae019d3860239285bd8f17285b6825d8"
+
+[[step.file]]
+path   = "model/scenario.toml"
+url    = "https://raw.githubusercontent.com/LambdaGeo/open-lucc-workflow/28c757ba12ddf59c7d139c9e54b03263636301cf/model/scenario.toml"
+sha256 = "29166fe39d043e59b3561fb6aaeec0cda145c7aeb8cd84660fa7d6b4bb03b33a"
+
+[step.origin]
+repository = "https://github.com/LambdaGeo/open-lucc-workflow"
+tag        = "v1.2.0"
+commit     = "28c757ba12ddf59c7d139c9e54b03263636301cf"

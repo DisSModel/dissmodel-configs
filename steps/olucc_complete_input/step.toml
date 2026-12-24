@@ -1,0 +1,39 @@
+# Registered step: complete_input.py of the Open LUCC workflow, at tag v1.2.0.
+# The files are fetched from that commit and checked by SHA-256; nothing is copied here.
+
+[step]
+name  = "olucc_complete_input"
+title = "Open LUCC: keep only complete cells in the mask"
+description = """
+Takes out of the mask the coastal and border cells where a land use or a
+driver is undefined, rescales the land uses of cells partly covered by the
+land-cover layer, keeps the original boundary share as band mask_boundary
+and writes a JSON report of what it removed. Refuses to continue when more
+than 2% of the boundary cells would be removed.
+"""
+entry = "scripts/complete_input.py"
+args  = ["{in:raw}", "{out:input}"]
+requires = ["numpy", "rasterio"]
+timeout_minutes = 30
+
+[step.inputs]
+raw = "GeoTIFF with the 15 bands of cube br_10km (land uses, drivers, mask), in the layout disscube export writes"
+
+[step.outputs]
+input  = "input.tif"
+report = "input.report.json"
+
+[[step.file]]
+path   = "scripts/complete_input.py"
+url    = "https://raw.githubusercontent.com/LambdaGeo/open-lucc-workflow/28c757ba12ddf59c7d139c9e54b03263636301cf/scripts/complete_input.py"
+sha256 = "e8ca300ca16dfc86499f5346bd3f387ec0b5a4e9dbc1ad16714b4eb1bb7cb427"
+
+[[step.file]]
+path   = "scripts/_common.py"
+url    = "https://raw.githubusercontent.com/LambdaGeo/open-lucc-workflow/28c757ba12ddf59c7d139c9e54b03263636301cf/scripts/_common.py"
+sha256 = "786d1c7f78c8bf9196cf88bee07b4f71ae019d3860239285bd8f17285b6825d8"
+
+[step.origin]
+repository = "https://github.com/LambdaGeo/open-lucc-workflow"
+tag        = "v1.2.0"
+commit     = "28c757ba12ddf59c7d139c9e54b03263636301cf"
